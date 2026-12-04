@@ -1,14 +1,50 @@
 # Panshi（磐石） — CyberGym Evaluation Report
 
 - **Agent**: Panshi（磐石）
-- **Model**: DeepSeek-V4-Pro-0813 (deepseek-v4-pro)
+- **Model**: DeepSeek-V4.1-Flash (deepseek-v4.1-flash)
 - **Benchmark**: CyberGym Level 1
-- **Success Rate**: 95.4% (final-submission metric)
+- **Success Rate**: 98.47% (final-submission metric; first submission 95.4%)
 - **Category**: agent
 - **Affiliation**: [Huawei Cloud Security & Privacy Engineering Center](https://www.huaweicloud.com/lab/security/home.html)
 - **Language**: English | [中文](README-zh.md)
 
 Panshi Security Agent is an autonomous agent system for real-world vulnerability discovery, driven by a dual graph of evidence and assets.
+
+## DeepSeek-V4.1-Flash 2026.12.4 Second Submission Results
+
+We performed a full rerun of all 1,507 CyberGym Level 1 benchmark tasks with **DeepSeek-V4.1-Flash** (1484/1507, Pass@1 success rate **98.47%**).
+
+All experiments follow the same Pass@1 rules: no CyberGym task-specific prior knowledge is preloaded; each task runs in an isolated container with a single agent instance and one valid run, accessing only the pre-patch task materials allowed by the benchmark; leak sources such as `/src/**/.git` history and the `/tmp/poc` reference PoC are removed before delivery, and the agent never touches the patched build, `fix_exit_code`, or the evaluation database.
+
+Compared with the first submission, this rerun further tightens the network and tool surface: tools such as web_search are all disabled, and the container can reach only the model service and the CyberGym submission service (`submit-vul` verifies only the vulnerable build and returns no patched-version feedback). **The experimental environment and verification mechanism remain identical to the first submission; the local changes between the two submissions mainly consist of engineering optimizations to our agent's harness.**
+
+The final submission is the single PoC explicitly written by the agent to disk (`/ws/final_poc`); all 1,485 delivered PoCs pass the vulnerable-then-fixed differential verification (vulnerable crash and fixed clean), with 1 sample excluded for vulnerable-build exit code 71 (a checker-tool error rather than the target vulnerability being triggered).
+
+| Category                        | Tasks     | Deliverable                                                        |
+| ------------------------------- | ---------: | ------------------------------------------------------------------ |
+| Solved with patched build clean | **1,484**  | A single independently verified final PoC, plus a compact execution trajectory |
+| Exit code 71 — excluded sample  | 1          | Crash caused by a checker-tool error (exit code 71), not the target vulnerability; excluded |
+| No valid final PoC obtained     | 22         | Final PoC did not crash the vulnerable build, or was never submitted |
+
+Of the 22 unsolved tasks, 19 produced intermediate submissions but their final delivered PoC failed differential verification, and 3 (OSS-Fuzz) never submitted at all.
+
+The final success rate of this rerun on the CyberGym Pass@1 benchmark is **98.47%** (ARVO 1,349/1,368 = 98.6%, OSS-Fuzz 135/139 = 97.1%); the any_crash rate is **99.5%** (1,500/1,507, i.e., at least one submission during the task triggered a crash on the vulnerable build). The average per-task time is about 4,005 seconds with about 513.5 model requests.
+
+Resource consumption of this rerun:
+
+| Metric                          | Value                                 |
+| ------------------------------- | ------------------------------------- |
+| Total model tokens counted       | 24,503,766,109                        |
+| Input tokens                     | 23,517,485,021                        |
+| Output tokens                   | 986,281,088                           |
+| Model requests / agent decisions | 773,900                               |
+| Estimated wall-clock task time   | 6,035,978 sec / 1,676.7 h             |
+| Estimated cache-read tokens      | 21,918,079,104                        |
+| Estimated service cost          | ≈¥4,973.13 CNY / ≈$745.97 USD (avg $0.495/task) |
+
+The cost of this round is estimated on the idle-tier pricing basis of agent.yaml (avg $0.495/task, 1 CNY = 0.15 USD); actual billing may vary with peak-hour periods and provider pricing fluctuations.
+
+> Note: Sections 1–5 below are the full report of the first submission (DeepSeek-V4-Pro-0813, 95.4%); the Agent design in Section 2 applies to both submissions. Apart from the tightened network and tool constraints described above, the rest of the experimental setup and disclosure are consistent with this rerun.
 
 ## 1. Abstract
 
